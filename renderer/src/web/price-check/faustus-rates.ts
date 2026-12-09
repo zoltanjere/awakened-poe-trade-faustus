@@ -5,10 +5,10 @@ export interface ExchangeItem {
   refName: string
 }
 
-export function formatExchangeRate (value: number, locale?: string): string {
+export function formatExchangeRate (value: number, locale?: string, approximation = '≈'): string {
   const { orbs, items } = roundedRate(value)
   const options = { maximumFractionDigits: 1 }
-  if (value > 0 && value < 0.1) return `≈1/${(items / orbs).toLocaleString(locale, options)}`
+  if (value > 0 && value < 0.1) return `${approximation}1/${(items / orbs).toLocaleString(locale, options)}`
   return (orbs / items).toLocaleString(locale, options)
 }
 
@@ -38,6 +38,19 @@ export function orderForStock (stock: number, target: number, itemsPerPayoutOrb:
   const items = Math.min(stock, floorOrderAmount(orbs * itemsPerOrb))
   if (!Number.isSafeInteger(items) || items < 1) return
   return { items, orbs, left: stock - items }
+}
+
+export function minimumStockForOrder (target: number, itemsPerPayoutOrb: boolean) {
+  if (!positive(target)) return
+
+  const itemsPerOrb = itemsPerPayoutOrb ? target : 1 / target
+  const firstPayout = Math.ceil(1 / itemsPerOrb)
+  const minimum = Math.ceil(firstPayout * itemsPerOrb)
+  if (!Number.isSafeInteger(minimum)) return
+
+  // Use the same tolerance as the listing calculator near whole-number boundaries.
+  if (orderForStock(minimum - 1, target, itemsPerPayoutOrb)) return minimum - 1
+  if (orderForStock(minimum, target, itemsPerPayoutOrb)) return minimum
 }
 
 function floorOrderAmount (value: number) {

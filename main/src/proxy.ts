@@ -18,6 +18,36 @@ export class HttpProxy {
   ) {
     server.addListener('request', (req, res) => {
       if (!req.url?.startsWith('/proxy/')) return
+      if (req.url.startsWith('/proxy/faustus-reference?')) {
+        const query = new URLSearchParams(req.url.slice('/proxy/faustus-reference?'.length))
+        const source = query.get('source')
+        const league = query.get('league')
+        const category = query.get('category')
+        if (req.method !== 'GET' || !league || !/^[a-z\d][a-z\d '-]{0,99}$/i.test(league) ||
+          (source !== 'exiles' && (source !== 'wealthy' || !category || !/^[a-z][a-z -]{0,49}$/i.test(category)))) {
+          res.writeHead(400).end()
+          return
+        }
+        const url = source === 'exiles'
+          ? `https://exilesbase.com/poe1/economy/${encodeURIComponent(league.toLowerCase().replace(/\s+/g, '-'))}`
+          : `https://wealthyexile.com/economy?${new URLSearchParams({ league, category: category! })}`
+        void net.fetch(url, {
+          credentials: 'omit',
+          redirect: 'error',
+          signal: AbortSignal.timeout(12000)
+        }).then(async (response) => {
+          if (!response.ok) {
+            res.writeHead(response.status).end()
+            return
+          }
+          const html = await response.text()
+          res.writeHead(200, {
+            'content-type': 'text/plain; charset=utf-8',
+            'x-content-type-options': 'nosniff'
+          }).end(html)
+        }).catch(() => res.writeHead(502).end())
+        return
+      }
       if (req.url.startsWith('/proxy/faustus?')) {
         const league = new URLSearchParams(req.url.slice('/proxy/faustus?'.length)).get('league')
         if (req.method !== 'GET' || !league || league.length > 100) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compareRates, convertExchangeRate, formatExchangeRate, formatTradeVolume, listingRateInput, orderForStock, readWatchRates, searchExchangeItems } from './faustus-rates.ts'
+import { compareRates, convertExchangeRate, formatExchangeRate, formatTradeVolume, listingRateInput, minimumStockForOrder, orderForStock, readWatchRates, searchExchangeItems } from './faustus-rates.ts'
 
 const hour = 1796727600
 const now = (hour + 4500) * 1000
@@ -25,8 +25,22 @@ test('shows bulk rates as reciprocals and compares Divine proceeds in Chaos', ()
 
 test('rounds non-integral ratios sensibly and keeps regular orb amounts readable', () => {
   assert.equal(formatExchangeRate(1 / 15.4, 'en-US'), '≈1/15.4')
+  assert.equal(formatExchangeRate(1 / 15.4, 'en-US', '~'), '~1/15.4')
   assert.equal(formatExchangeRate(0.477, 'en-US'), '0.5')
   assert.equal(formatExchangeRate(1.4043, 'en-US'), '1.4')
+})
+
+test('finds the minimum stock for a whole-number payout in either rate format', () => {
+  for (const [target, itemsPerOrb, expected] of [
+    [1516, true, 1516], [41.3, true, 42], [0.2, false, 5], [1.4, false, 2], [2, false, 1]
+  ]) {
+    const minimum = minimumStockForOrder(target, itemsPerOrb)
+    assert.equal(minimum, expected)
+    assert.equal(orderForStock(minimum - 1, target, itemsPerOrb), undefined)
+    assert.ok(orderForStock(minimum, target, itemsPerOrb))
+  }
+  assert.equal(minimumStockForOrder(0, true), undefined)
+  assert.equal(minimumStockForOrder(1e-100, false), undefined)
 })
 
 test('makes an order directly from the target number of items per payout orb', () => {
