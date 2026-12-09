@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compareRates, convertExchangeRate, formatExchangeRate, formatOrbTotal, formatTradeVolume, listingRateInput, minimumStockForOrder, orderForStock, readWatchRates, searchExchangeItems, stackPayoutCurrency, stepOrderPayout } from './faustus-rates.ts'
+import { compareRates, convertExchangeRate, estimateStackInDivines, formatExchangeRate, formatOrbTotal, formatTradeVolume, listingRateInput, minimumStockForOrder, orderForStock, readWatchRates, searchExchangeItems, stackPayoutCurrency, stepOrderPayout } from './faustus-rates.ts'
 
 const hour = 1796727600
 const now = (hour + 4500) * 1000
@@ -47,6 +47,25 @@ test('formats stack amounts and conversion results with at most one decimal', ()
   assert.equal(formatOrbTotal(0.02, 'en-US', '~'), '~1/50')
 })
 
+test('estimates the checked stack from the better recent Faustus route', () => {
+  const chaos = quote(1 / 13.4)
+  const divine = quote(1 / 2819, 11)
+  const divineInChaos = quote(244.1, 12)
+  const estimate = estimateStackInDivines(38993, chaos, divine, divineInChaos, now)
+  assert.equal(formatOrbTotal(estimate, 'en-US'), '13.8')
+  assert.equal(estimateStackInDivines(38993, chaos, divine, undefined, now), estimate)
+  const preferredChaos = quote(7)
+  assert.equal(estimateStackInDivines(30, preferredChaos, divine, divineInChaos, now), 30 * (7 / 244.1))
+  assert.equal(estimateStackInDivines(38993, chaos, { ...divine, lowConfidence: true }, divineInChaos, now), 38993 * ((1 / 13.4) / 244.1))
+  assert.equal(estimateStackInDivines(38993, undefined, { ...divine, timestamp: hour - 7 * 3600 }, undefined, now), undefined)
+})
+
+test('shows a stack value only above the unrounded 0.1 Divine threshold', () => {
+  assert.equal(estimateStackInDivines(1, undefined, quote(0.1), undefined, now), undefined)
+  assert.equal(estimateStackInDivines(1, undefined, quote(0.11), undefined, now), 0.11)
+  assert.equal(estimateStackInDivines(undefined, undefined, quote(5), undefined, now), undefined)
+})
+
 test('finds the minimum stock for a whole-number payout in either rate format', () => {
   for (const [target, itemsPerOrb, expected] of [
     [1516, true, 1516], [41.3, true, 42], [0.2, false, 5], [1.4, false, 2], [2, false, 1]
@@ -64,6 +83,15 @@ test('makes an order directly from the target number of items per payout orb', (
   assert.deepEqual(orderForStock(124, 40, true), { items: 120, orbs: 3, left: 4 })
   assert.deepEqual(orderForStock(198, 41.3, true), { items: 165, orbs: 4, left: 33 })
   assert.deepEqual(orderForStock(128324, 11.4, true), { items: 128318, orbs: 11256, left: 6 })
+})
+
+test('allows whole-item orders when a Chaos quote rounds down to a whole payout', () => {
+  assert.deepEqual(orderForStock(1, 3.1, false, undefined, 'chaos'), { items: 1, orbs: 3, left: 0 })
+  assert.equal(minimumStockForOrder(3.1, false, 'chaos'), 1)
+  assert.deepEqual(orderForStock(2, 3.1, false, undefined, 'chaos'), { items: 2, orbs: 6, left: 0 })
+  assert.deepEqual(orderForStock(2, 3.1, false, 6, 'chaos'), { items: 2, orbs: 6, left: 0 })
+  assert.deepEqual(stepOrderPayout(2, 3.1, false, 6, -10, 'chaos'), { items: 1, orbs: 3, left: 1 })
+  assert.equal(minimumStockForOrder(1.4, false, 'divine'), 2)
 })
 
 test('allows an explicit whole-orb payout above the stock-based suggestion', () => {

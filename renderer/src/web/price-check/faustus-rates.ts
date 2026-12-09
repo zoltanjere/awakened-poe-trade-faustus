@@ -38,21 +38,30 @@ export function listingRateInput (value: number) {
   return { amount: itemsPerOrb ? items / orbs : orbs / items, itemsPerOrb }
 }
 
-export function orderForStock (stock: number, target: number, itemsPerPayoutOrb: boolean, requestedOrbs?: number) {
+type PayoutCurrency = 'chaos' | 'divine'
+
+export function orderForStock (
+  stock: number, target: number, itemsPerPayoutOrb: boolean, requestedOrbs?: number, currency?: PayoutCurrency
+) {
   if (!Number.isSafeInteger(stock) || stock < 1 || !positive(target)) return
 
   const itemsPerOrb = itemsPerPayoutOrb ? target : 1 / target
   const orbs = requestedOrbs ?? floorOrderAmount(stock / itemsPerOrb)
   if (!Number.isSafeInteger(orbs) || orbs < 1) return
 
-  const calculatedItems = floorOrderAmount(orbs * itemsPerOrb)
+  let calculatedItems = floorOrderAmount(orbs * itemsPerOrb)
+  // A payout rounded down to whole Chaos can still cover the next whole item.
+  if (currency === 'chaos' && itemsPerOrb < 1 && floorOrderAmount((calculatedItems + 1) / itemsPerOrb) <= orbs) {
+    calculatedItems++
+  }
   const items = requestedOrbs === undefined ? Math.min(stock, calculatedItems) : calculatedItems
   if (!Number.isSafeInteger(items) || items < 1) return
   return { items, orbs, left: stock - items }
 }
 
-export function minimumStockForOrder (target: number, itemsPerPayoutOrb: boolean) {
+export function minimumStockForOrder (target: number, itemsPerPayoutOrb: boolean, currency?: PayoutCurrency) {
   if (!positive(target)) return
+  if (currency === 'chaos' && orderForStock(1, target, itemsPerPayoutOrb, undefined, currency)) return 1
 
   const itemsPerOrb = itemsPerPayoutOrb ? target : 1 / target
   const firstPayout = Math.ceil(1 / itemsPerOrb)
@@ -60,18 +69,20 @@ export function minimumStockForOrder (target: number, itemsPerPayoutOrb: boolean
   if (!Number.isSafeInteger(minimum)) return
 
   // Use the same tolerance as the listing calculator near whole-number boundaries.
-  if (orderForStock(minimum - 1, target, itemsPerPayoutOrb)) return minimum - 1
-  if (orderForStock(minimum, target, itemsPerPayoutOrb)) return minimum
+  if (orderForStock(minimum - 1, target, itemsPerPayoutOrb, undefined, currency)) return minimum - 1
+  if (orderForStock(minimum, target, itemsPerPayoutOrb, undefined, currency)) return minimum
 }
 
-export function stepOrderPayout (stock: number, target: number, itemsPerPayoutOrb: boolean, currentOrbs: number, step: number) {
-  const stepped = orderForStock(stock, target, itemsPerPayoutOrb, currentOrbs + step)
+export function stepOrderPayout (
+  stock: number, target: number, itemsPerPayoutOrb: boolean, currentOrbs: number, step: number, currency?: PayoutCurrency
+) {
+  const stepped = orderForStock(stock, target, itemsPerPayoutOrb, currentOrbs + step, currency)
   if (stepped || step >= 0) return stepped
 
   const itemsPerOrb = itemsPerPayoutOrb ? target : 1 / target
   const minimumOrbs = Math.ceil(1 / itemsPerOrb)
-  const minimum = orderForStock(stock, target, itemsPerPayoutOrb, minimumOrbs - 1) ??
-    orderForStock(stock, target, itemsPerPayoutOrb, minimumOrbs)
+  const minimum = orderForStock(stock, target, itemsPerPayoutOrb, minimumOrbs - 1, currency) ??
+    orderForStock(stock, target, itemsPerPayoutOrb, minimumOrbs, currency)
   if (minimum && minimum.orbs < currentOrbs) return minimum
 }
 
@@ -157,6 +168,19 @@ export function convertExchangeRate (
       !isRecent(rate, now, ITEM_MAX_AGE_MS) || !isRecent(divineOrb, now, CONVERSION_MAX_AGE_MS)) return
 
   return currency === 'chaos' ? rate.value / divineOrb.value : rate.value * divineOrb.value
+}
+
+export function estimateStackInDivines (
+  stock: number | undefined, chaos: PairRate | undefined, divine: PairRate | undefined,
+  divineOrb: PairRate | undefined, now: number
+) {
+  if (!stock) return
+
+  const chaosInDivines = convertExchangeRate(chaos, divineOrb, 'chaos', now)
+  const directDivines = divine && !divine.lowConfidence && isRecent(divine, now, ITEM_MAX_AGE_MS)
+    ? divine.value : undefined
+  const total = stock * Math.max(chaosInDivines ?? 0, directDivines ?? 0)
+  if (Number.isFinite(total) && total > 0.1) return total
 }
 
 export function compareRates (
