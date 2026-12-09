@@ -46,7 +46,7 @@ node node_modules/electron-builder/cli.js build --win dir --x64 --publish never
 Pop-Location
 ```
 
-If electron-builder's resource-editing bundle fails to unpack because Windows denies symbolic-link creation, build with `--config.win.signAndEditExecutable=false` and use the Windows resource editor from electron-builder's official bundle to embed `renderer/public/faustus.ico` and the Faustus product name. Confirm the packaged executable icon and app title before sharing. The fork uses manual upgrades. Use `--publish never` for local verification. This repo has no Faustus auto-update feed.
+If electron-builder's resource-editing bundle fails to unpack because Windows denies symbolic-link creation, use [Update Faustus.cmd](../Update%20Faustus.cmd). Its [PowerShell script](../scripts/update-faustus.ps1) fetches `origin/faustus`, requires a clean fast-forward, builds using the lockfiles, verifies the resource editor archive, and applies the Faustus icon and executable metadata. It installs locally after packaging succeeds. When a commit changes the updater itself, reopen the launcher after updating the checkout to use the new script. Confirm the packaged executable icon and app title before sharing. Use `--publish never` for local verification.
 
 Verify manual search and refresh, copied-stack totals, the existing price-check view, payout switching, the 124-item example, and the Chaos calculator. With a bulk item, inspect the edited Divine target's Chaos equivalent beside the leftover stock. Verify default and custom keybinds with Path of Exile when a live session is available. Use synthetic item payloads in committed tests.
 

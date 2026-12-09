@@ -6,6 +6,18 @@ A Windows fork of [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-tr
 
 Start **Awakened PoE Trade Faustus.exe** from an extracted Windows build. Use your Awakened price-check hotkey on an exchangeable item, or open the overlay menu and choose **Faustus** to search manually. The **Suggested Faustus order** box accepts your available quantity and your target rate. Enter its suggested order in the game. **Refresh prices** requests a new market snapshot.
 
+## Install and update from GitHub
+
+On Windows x64, install [Git for Windows](https://git-scm.com/install/windows) and [Node.js 24](https://nodejs.org/en/download) with npm once. In PowerShell, clone the branch into a short path you own:
+
+```powershell
+git clone --branch faustus --single-branch https://github.com/zoltanjere/awakened-poe-trade-faustus.git "$env:USERPROFILE\faustus"
+```
+
+In that folder, double-click **Update Faustus.cmd**. After the first build, open **Awakened PoE Trade Faustus.exe** under **%LOCALAPPDATA%\Faustus\app**. You can make a shortcut to that executable.
+
+When a new commit lands on `faustus`, quit Faustus from its tray icon and double-click the same updater. It fetches the latest commit, builds the app at the same location, and keeps your settings. The previous working build is kept under **%LOCALAPPDATA%\Faustus\previous** after an update. A ZIP installation uses the same profile when you switch to this updater.
+
 See the [Faustus maintenance guide](docs/FAUSTUS.md) for Windows build instructions and upstream updates, and [AGENTS.md](AGENTS.md) for agent guidance.
 
 ## Upstream Awakened PoE Trade
