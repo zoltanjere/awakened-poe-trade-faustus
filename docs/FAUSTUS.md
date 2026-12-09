@@ -50,6 +50,8 @@ If electron-builder's resource-editing bundle fails to unpack because Windows de
 
 Verify manual search and refresh, copied-stack totals, the existing price-check view, payout switching, the 124-item example, and the Chaos calculator. With a bulk item, inspect the edited Divine target's Chaos equivalent beside the leftover stock. Verify default and custom keybinds with Path of Exile when a live session is available. Use synthetic item payloads in committed tests.
 
+[Start Faustus.cmd](../Start%20Faustus.cmd) runs the same updater before starting the installed app. Verify that it starts the app both when the checkout is current and when Git cannot reach the remote. On first install, an update failure leaves the console open with the error.
+
 ## Bring in an upstream update
 
 1. Fetch `upstream` and select the intended upstream release tag. Read the upstream changes and record the old and new upstream commit IDs in the update PR.

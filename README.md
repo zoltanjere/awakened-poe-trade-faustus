@@ -14,9 +14,11 @@ On Windows x64, install [Git for Windows](https://git-scm.com/install/windows) a
 git clone --branch faustus --single-branch https://github.com/zoltanjere/awakened-poe-trade-faustus.git "$env:USERPROFILE\faustus"
 ```
 
-In that folder, double-click **Update Faustus.cmd**. After the first build, open **Awakened PoE Trade Faustus.exe** under **%LOCALAPPDATA%\Faustus\app**. You can make a shortcut to that executable.
+In that folder, double-click **Start Faustus.cmd**. It checks the `faustus` branch and opens the app. It builds on the first run and whenever a new commit is available. If an update fails after the first install, the launcher opens the installed version.
 
-When a new commit lands on `faustus`, quit Faustus from its tray icon and double-click the same updater. It fetches the latest commit, builds the app at the same location, and keeps your settings. The previous working build is kept under **%LOCALAPPDATA%\Faustus\previous** after an update. A ZIP installation uses the same profile when you switch to this updater.
+For updates at every start, make your shortcut point to **Start Faustus.cmd**. The executable under **%LOCALAPPDATA%\Faustus\app** opens directly. If you already cloned the repo, run **Update Faustus.cmd** once to get the new launcher.
+
+Updates keep your settings and save the previous build under **%LOCALAPPDATA%\Faustus\previous**. A ZIP installation uses the same profile when you switch to this updater.
 
 See the [Faustus maintenance guide](docs/FAUSTUS.md) for Windows build instructions and upstream updates, and [AGENTS.md](AGENTS.md) for agent guidance.
 
