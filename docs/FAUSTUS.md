@@ -1,0 +1,60 @@
+# Faustus maintenance guide
+
+Awakened PoE Trade Faustus is a fork of [SnosMe/awakened-poe-trade](https://github.com/SnosMe/awakened-poe-trade). The initial extension baseline is upstream commit `038ff623408d164779df060ea067bf66323ef439`, with desktop version `3.30.103`. The current extension is on `faustus`. The upstream license and attribution are in [LICENSE](../LICENSE).
+
+## What Faustus adds
+
+- The existing item check shows a collapsible **Faustus Currency Exchange** card above the ordinary Awakened price check for recognized exchangeable items. The **Faustus** overlay-menu button opens a manual search using the same card. Either entry point can refresh quotes.
+- Two aligned columns show direct Chaos and Divine routes, converted equivalents, trade volume, the snapshot time, and the relative price difference. The checked-stack estimates use the copied stack count and the original rates. poe.ninja, Wealthy Exile, and Exiles Base are market references.
+- **Suggested Faustus order** uses editable stock and target rate fields. A copied stack supplies the initial quantity, and manual search leaves it blank. Each payout uses its own target units. Cheap items display an inverted rate, such as 40 items per Divine. The user can overwrite the stock to include several stacks and enter the calculated **I Have** and **I Want** values manually. The box shows leftover stock and the Chaos equivalent of a Divine target.
+- The footer converts a user-entered amount of Chaos to Divines. This calculator is independent of the order inputs.
+- The desktop app uses a teal F icon, the name **Awakened PoE Trade Faustus**, and its own settings directory. On Windows the default is under `%APPDATA%\Awakened PoE Trade Faustus`. The original client and this fork can share default keybinds, so use one at a time or assign separate bindings.
+
+## Code map
+
+- [FaustusPanel.vue](../renderer/src/web/price-check/FaustusPanel.vue) renders the quotes, stack estimates, order inputs, and conversion. [FaustusOrbAmount.vue](../renderer/src/web/price-check/FaustusOrbAmount.vue) formats inline orb values.
+- [faustus-rates.ts](../renderer/src/web/price-check/faustus-rates.ts) validates direct rates, formats prices, compares payouts, and calculates whole-number orders. [faustus-rates.test.mjs](../renderer/src/web/price-check/faustus-rates.test.mjs) covers rate direction, invalid data, freshness, and rounding.
+- [useFaustus.ts](../renderer/src/web/price-check/useFaustus.ts) holds per-league state and refreshes the feed. Its local endpoint is handled by [proxy.ts](../main/src/proxy.ts).
+- [PriceCheckWindow.vue](../renderer/src/web/price-check/PriceCheckWindow.vue) mounts the card and supplies the existing parser result. [WidgetMenu.vue](../renderer/src/web/overlay/WidgetMenu.vue) opens manual search. [Prices.ts](../renderer/src/web/background/Prices.ts) supplies the optional poe.ninja reference.
+- [branding.ts](../main/src/branding.ts), [AppTray.ts](../main/src/AppTray.ts), [main.ts](../main/src/main.ts), and [electron-builder.yml](../main/electron-builder.yml) define desktop identity and packaging. [AppUpdater.ts](../main/src/AppUpdater.ts) handles the disabled updater state in this fork.
+
+## Pricing and input behavior
+
+- The local proxy forwards the requested league and the PoE 1 game identifier to the [poe.watch exchange endpoint](https://docs.poe.watch/) without account credentials. Faustus uses completed hourly trades. A manual recheck requests the feed again. An open card rechecks about every five minutes and retains its previous snapshot when the request fails.
+- A comparison uses three distinct markets for item-to-Chaos, item-to-Divines, and Divine-to-Chaos. The normalized Divine payout equals the direct Divine rate multiplied by Chaos per Divine. A recommendation needs sufficient confidence, item snapshots up to six hours old, and a conversion snapshot up to three hours old, measured from the end of each snapshot hour. If the hours differ, the card labels the comparison an estimate. A difference within 1% displays as roughly equal.
+- A checked-stack estimate multiplies each per-item rate by the quantity copied by the game. It can contain fractional orbs. The order calculator uses the selected payout and editable target to compute a whole-orb payout that the available stock can cover, then rounds the item count down and reports the remainder. For 124 items at 40 items per Divine, suggest 120 items for 3 Divines with 4 left. The Divine order footer shows the target in Chaos, including a per-1,000 tooltip.
+- The clipboard gives the hovered stack's item data. The manual quantity field lets the user include additional stacks. There is no account inventory reader.
+
+## Build and verify
+
+Run from the root with Node.js 24 and the checked-in lockfiles. The upstream development setup is in [DEVELOPING.md](../DEVELOPING.md).
+
+```powershell
+npm.cmd --prefix renderer ci
+npm.cmd --prefix main ci
+node --test renderer/src/web/price-check/faustus-rates.test.mjs main/build/apprun-patch.test.mjs
+npm.cmd --prefix renderer run build
+npm.cmd --prefix main run build
+```
+
+For a Windows x64 package, run the following from the root in PowerShell. The result is under `main/dist/win-unpacked`. The executable needs its neighboring files. Keep the MIT license with any distributed copy.
+
+```powershell
+Push-Location main
+$env:CSC_IDENTITY_AUTO_DISCOVERY = 'false'
+node node_modules/electron-builder/cli.js build --win dir --x64 --publish never
+Pop-Location
+```
+
+If electron-builder's resource-editing bundle fails to unpack because Windows denies symbolic-link creation, build with `--config.win.signAndEditExecutable=false` and use the Windows resource editor from electron-builder's official bundle to embed `renderer/public/faustus.ico` and the Faustus product name. Confirm the packaged executable icon and app title before sharing. The fork uses manual upgrades. Use `--publish never` for local verification. This repo has no Faustus auto-update feed.
+
+Verify manual search and refresh, copied-stack totals, the existing price-check view, payout switching, the 124-item example, and the Chaos calculator. With a bulk item, inspect the edited Divine target's Chaos equivalent beside the leftover stock. Verify default and custom keybinds with Path of Exile when a live session is available. Use synthetic item payloads in committed tests.
+
+## Bring in an upstream update
+
+1. Fetch `upstream` and select the intended upstream release tag. Read the upstream changes and record the old and new upstream commit IDs in the update PR.
+2. From `faustus`, create a temporary branch and merge the selected upstream tag. Review any conflicts in the code map above. Review incoming workflows and publishing settings before enabling automation.
+3. Run the tests and both builds. Smoke-test the Windows package, including the tray icon, settings directory, and item-check overlay. Review the complete outgoing diff and commit metadata for personal content.
+4. Open an update PR against `faustus` in this fork and update the recorded baseline in this guide once verified. If distributing a fresh ZIP, package the verified commit with the Faustus branding. Share the downloaded ZIP independently or arrange a Faustus release.
+
+For the patch as originally published, see [the comparison against the recorded baseline](https://github.com/zoltanjere/awakened-poe-trade-faustus/compare/038ff623408d164779df060ea067bf66323ef439...faustus).

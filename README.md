@@ -1,11 +1,21 @@
-# ![Awakener's Orb](https://web.poecdn.com/image/Art/2DItems/Currency/TransferOrb.png) Awakened PoE Trade
+# Awakened PoE Trade Faustus
+
+A Windows fork of [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade) with a Currency Exchange card for comparing Chaos and Divine payouts, estimating stack values, and calculating whole-number orders for Faustus.
+
+## Using the fork
+
+Start **Awakened PoE Trade Faustus.exe** from an extracted Windows build. Use your Awakened price-check hotkey on an exchangeable item, or open the overlay menu and choose **Faustus** to search manually. The **Suggested Faustus order** box accepts your available quantity and your target rate. Enter its suggested order in the game. **Refresh prices** requests a new market snapshot.
+
+See the [Faustus maintenance guide](docs/FAUSTUS.md) for Windows build instructions and upstream updates, and [AGENTS.md](AGENTS.md) for agent guidance.
+
+## Upstream Awakened PoE Trade
 
 [![](https://user-images.githubusercontent.com/4292308/153364874-dde23599-278c-4350-8d86-dadbc4b978b3.svg)](https://somsubhra.github.io/github-release-stats/?username=SnosMe&repository=awakened-poe-trade)
 [![](https://user-images.githubusercontent.com/4292308/153364769-e4fe1e82-1bbc-46ac-8a3c-f5a98a5667cc.svg)](https://patreon.com/awakened_poe_trade)
 [![](https://user-images.githubusercontent.com/4292308/153364565-7a545d26-e617-4a33-a919-ff90d8feda3d.svg)](https://github.com/SnosMe/awakened-poe-trade/issues/22)
 
 
-➡ [Download for Windows & Linux](https://snosme.github.io/awakened-poe-trade/download) ⬅
+➡ [Download the original Awakened PoE Trade for Windows & Linux](https://snosme.github.io/awakened-poe-trade/download) ⬅
 
 ## Tool showcase
 
