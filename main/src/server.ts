@@ -109,7 +109,8 @@ export async function startServer (
       const resBody: HostState = {
         version: app.getVersion(),
         updater: appUpdater.info,
-        contents: await configStore.load()
+        contents: await configStore.load(),
+        faustusView: await configStore.loadFaustusView()
       }
       res.end(JSON.stringify(resBody))
     }

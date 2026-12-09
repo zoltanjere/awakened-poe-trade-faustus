@@ -12,6 +12,17 @@ export function formatExchangeRate (value: number, locale?: string, approximatio
   return (orbs / items).toLocaleString(locale, options)
 }
 
+export function formatOrbTotal (value: number, locale?: string, approximation?: string): string {
+  if (value > 0 && value < 0.05) return formatExchangeRate(value, locale, approximation)
+  return value.toLocaleString(locale, { maximumFractionDigits: 1 })
+}
+
+export function stackPayoutCurrency (
+  stock: number, chaosSaleInDivines: number | undefined, divineSaleInDivines: number | undefined
+): 'divine' | 'chaos' {
+  return Math.max(chaosSaleInDivines ?? 0, divineSaleInDivines ?? 0) * stock >= 1 ? 'divine' : 'chaos'
+}
+
 function roundedRate (value: number) {
   if (value > 0 && value < 0.1) {
     const reciprocal = 1 / value
@@ -51,6 +62,17 @@ export function minimumStockForOrder (target: number, itemsPerPayoutOrb: boolean
   // Use the same tolerance as the listing calculator near whole-number boundaries.
   if (orderForStock(minimum - 1, target, itemsPerPayoutOrb)) return minimum - 1
   if (orderForStock(minimum, target, itemsPerPayoutOrb)) return minimum
+}
+
+export function stepOrderPayout (stock: number, target: number, itemsPerPayoutOrb: boolean, currentOrbs: number, step: number) {
+  const stepped = orderForStock(stock, target, itemsPerPayoutOrb, currentOrbs + step)
+  if (stepped || step >= 0) return stepped
+
+  const itemsPerOrb = itemsPerPayoutOrb ? target : 1 / target
+  const minimumOrbs = Math.ceil(1 / itemsPerOrb)
+  const minimum = orderForStock(stock, target, itemsPerPayoutOrb, minimumOrbs - 1) ??
+    orderForStock(stock, target, itemsPerPayoutOrb, minimumOrbs)
+  if (minimum && minimum.orbs < currentOrbs) return minimum
 }
 
 function floorOrderAmount (value: number) {

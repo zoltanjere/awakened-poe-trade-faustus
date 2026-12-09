@@ -1,3 +1,5 @@
+import type { FaustusView } from './faustus-view'
+
 export interface HostConfig {
   shortcuts: ShortcutAction[]
   restoreClipboard: boolean
@@ -54,6 +56,7 @@ export type UpdateInfo =
 
 export interface HostState {
   contents: string | null
+  faustusView?: FaustusView
   version: string
   updater: UpdateInfo
 }
@@ -77,6 +80,8 @@ export type IpcEvent =
   IpcItemText |
   IpcOcrText |
   IpcConfigChanged |
+  Event<'CLIENT->MAIN::save-faustus-view', FaustusView> |
+  Event<'MAIN->CLIENT::faustus-view-changed', FaustusView> |
   IpcUserAction
 
 export type IpcEventPayload<Name extends IpcEvent['name'], T extends IpcEvent = IpcEvent> =

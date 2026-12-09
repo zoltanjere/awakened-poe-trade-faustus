@@ -4,7 +4,6 @@ import { readWatchRates } from './faustus-rates'
 
 export const EXCHANGE_CHECK_INTERVAL = 5 * 60 * 1000
 export const faustusSearchRequest = ref(0)
-export const faustusCardExpanded = ref(true)
 
 interface LeaguePrices {
   rates?: ReturnType<typeof readWatchRates>

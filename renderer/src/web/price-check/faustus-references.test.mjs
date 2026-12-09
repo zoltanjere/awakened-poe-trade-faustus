@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readExilesBaseQuotes, readWealthyExileQuotes } from './faustus-references.ts'
+import { readWealthyExileQuotes } from './faustus-references.ts'
 
 const name = 'Hollow Fossil'
 const league = 'Covens'
@@ -26,20 +26,4 @@ test('reads the exact Wealthy Exile item and selected league, preserving the Cha
   assert.equal(readWealthyExileQuotes(html, 'Standard').size, 0)
   assert.equal(readWealthyExileQuotes(html, league).get('Missing Fossil'), undefined)
   assert.equal(readWealthyExileQuotes(wealthyPage(league, [{ name, value: 0, category: 'Fossils' }]), league).size, 0)
-})
-
-test('reads Exiles Base Chaos quotes and skips historical values or a different league', () => {
-  const props = {
-    game: 'poe1',
-    league: { name: league },
-    base: { slug: 'chaos-orb' },
-    rows: [
-      { item: { name, slug: 'hollow-fossil' }, price: 302.5 },
-      { item: { name: 'Stale Fossil', slug: 'stale-fossil' }, price: null, lastPrice: 21 }
-    ]
-  }
-  const html = `<script data-page="app" type="application/json">${JSON.stringify({ props })}</script>`
-  assert.deepEqual([...readExilesBaseQuotes(html, league)], [[name, { chaos: 302.5, slug: 'hollow-fossil' }]])
-  assert.equal(readExilesBaseQuotes(html, 'Standard').size, 0)
-  assert.equal(readExilesBaseQuotes('<html></html>', league).size, 0)
 })

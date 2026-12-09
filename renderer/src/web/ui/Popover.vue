@@ -29,6 +29,10 @@ export default defineComponent({
       type: String as PropType<Placement>,
       default: undefined
     },
+    theme: {
+      type: String,
+      default: 'light'
+    },
     arrow: {
       type: Boolean,
       default: true
@@ -51,7 +55,7 @@ export default defineComponent({
       instance = tippy(target.value, {
         content: content.value,
         interactive: true,
-        theme: 'light',
+        theme: props.theme,
         trigger: props.trigger,
         placement: props.placement,
         arrow: props.arrow,

@@ -1,8 +1,3 @@
-interface ExilesBaseQuote {
-  chaos: number
-  slug: string
-}
-
 function isPrice (value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0
 }
@@ -35,22 +30,4 @@ function flightProps (node: unknown): Record<string, unknown> | undefined {
   if (Array.isArray(node) && node[0] === '$' && typeof node[3] === 'object' && node[3]) {
     return node[3] as Record<string, unknown>
   }
-}
-
-export function readExilesBaseQuotes (html: string, league: string) {
-  const quotes = new Map<string, ExilesBaseQuote>()
-  const page = html.match(/<script[^>]*\bdata-page="app"[^>]*>([\s\S]*?)<\/script>/)?.[1]
-  if (!page) return quotes
-  const props = JSON.parse(page)?.props
-  if (props?.game !== 'poe1' || props.league?.name !== league ||
-    props.base?.slug !== 'chaos-orb' || !Array.isArray(props.rows)) return quotes
-
-  for (const row of props.rows) {
-    const item = row?.item
-    if (typeof item?.name === 'string' && typeof item.slug === 'string' &&
-      /^[a-z0-9-]+$/.test(item.slug) && isPrice(row.price)) {
-      quotes.set(item.name, { chaos: row.price, slug: item.slug })
-    }
-  }
-  return quotes
 }

@@ -15,13 +15,13 @@ const name = computed(() => props.currency === 'chaos' ? 'Chaos Orb' : 'Divine O
 
 <style scoped>
 .faustus-orb-icon {
-  --faustus-orb-size: 1.38em;
-  width: calc(var(--faustus-orb-size) * var(--faustus-orb-scale, 1));
-  height: calc(var(--faustus-orb-size) * var(--faustus-orb-scale, 1));
+  --faustus-orb-default-size: 1.38em;
+  width: calc(var(--faustus-orb-size, var(--faustus-orb-default-size)) * var(--faustus-orb-scale, 1));
+  height: calc(var(--faustus-orb-size, var(--faustus-orb-default-size)) * var(--faustus-orb-scale, 1));
   margin-block: -0.1em;
 }
 
 .faustus-orb-icon-divine {
-  --faustus-orb-size: 1.22em;
+  --faustus-orb-default-size: 1.22em;
 }
 </style>

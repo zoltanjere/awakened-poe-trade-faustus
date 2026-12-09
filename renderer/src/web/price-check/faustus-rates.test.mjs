@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compareRates, convertExchangeRate, formatExchangeRate, formatTradeVolume, listingRateInput, minimumStockForOrder, orderForStock, readWatchRates, searchExchangeItems } from './faustus-rates.ts'
+import { compareRates, convertExchangeRate, formatExchangeRate, formatOrbTotal, formatTradeVolume, listingRateInput, minimumStockForOrder, orderForStock, readWatchRates, searchExchangeItems, stackPayoutCurrency, stepOrderPayout } from './faustus-rates.ts'
 
 const hour = 1796727600
 const now = (hour + 4500) * 1000
@@ -28,6 +28,23 @@ test('rounds non-integral ratios sensibly and keeps regular orb amounts readable
   assert.equal(formatExchangeRate(1 / 15.4, 'en-US', '~'), '~1/15.4')
   assert.equal(formatExchangeRate(0.477, 'en-US'), '0.5')
   assert.equal(formatExchangeRate(1.4043, 'en-US'), '1.4')
+})
+
+test('uses the better unrounded stack payout to choose a common currency', () => {
+  const chaosSale = 1986.99 / 385 / 242.8
+  const divineSale = 2194.22 / 385 / 242.8
+  assert.equal(stackPayoutCurrency(385, chaosSale, divineSale), 'divine')
+  assert.equal(stackPayoutCurrency(18, chaosSale, divineSale), 'chaos')
+  assert.equal(stackPayoutCurrency(1, 0.99, 0.98), 'chaos')
+  assert.equal(stackPayoutCurrency(1, 1, 0.5), 'divine')
+  assert.equal(stackPayoutCurrency(1, undefined, undefined), 'chaos')
+})
+
+test('formats stack amounts and conversion results with at most one decimal', () => {
+  assert.equal(formatOrbTotal(2194.22, 'en-US'), '2,194.2')
+  assert.equal(formatOrbTotal(0.99, 'en-US'), '1')
+  assert.equal(formatOrbTotal(9.04, 'en-US'), '9')
+  assert.equal(formatOrbTotal(0.02, 'en-US', '~'), '~1/50')
 })
 
 test('finds the minimum stock for a whole-number payout in either rate format', () => {
@@ -60,6 +77,15 @@ test('allows an explicit whole-orb payout above the stock-based suggestion', () 
   assert.deepEqual(orderForStock(5, 2, false, 8), { items: 4, orbs: 8, left: 1 })
   assert.deepEqual(orderForStock(5, 2, false, 12), { items: 6, orbs: 12, left: -1 })
   assert.equal(orderForStock(5, 2, false, 1), undefined)
+})
+
+test('steps payout in either direction and stops at the smallest valid whole-orb order', () => {
+  assert.deepEqual(stepOrderPayout(124, 40, true, 3, 10), { items: 520, orbs: 13, left: -396 })
+  assert.deepEqual(stepOrderPayout(124, 40, true, 13, 100), { items: 4520, orbs: 113, left: -4396 })
+  assert.deepEqual(stepOrderPayout(124, 40, true, 113, -100), { items: 520, orbs: 13, left: -396 })
+  assert.deepEqual(stepOrderPayout(124, 40, true, 3, -10), { items: 40, orbs: 1, left: 84 })
+  assert.deepEqual(stepOrderPayout(5, 2, false, 10, -100), { items: 1, orbs: 2, left: 4 })
+  assert.equal(stepOrderPayout(5, 2, false, 2, -10), undefined)
 })
 
 test('supports Chaos per item and does not lose whole orbs due to floating-point rounding', () => {

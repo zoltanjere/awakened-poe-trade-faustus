@@ -1,6 +1,7 @@
 import type { Server } from 'http'
 import { app, net, session } from 'electron'
 import type { Logger } from './RemoteLogger'
+import { gggExchangeQuotes } from './GggExchange'
 
 const PROXY_HOSTS = [
   { host: 'www.pathofexile.com', official: true },
@@ -23,14 +24,28 @@ export class HttpProxy {
         const source = query.get('source')
         const league = query.get('league')
         const category = query.get('category')
-        if (req.method !== 'GET' || !league || !/^[a-z\d][a-z\d '-]{0,99}$/i.test(league) ||
-          (source !== 'exiles' && (source !== 'wealthy' || !category || !/^[a-z][a-z -]{0,49}$/i.test(category)))) {
+        if (req.method !== 'GET' || !league || !/^[a-z\d][a-z\d '-]{0,99}$/i.test(league)) {
           res.writeHead(400).end()
           return
         }
-        const url = source === 'exiles'
-          ? `https://exilesbase.com/poe1/economy/${encodeURIComponent(league.toLowerCase().replace(/\s+/g, '-'))}`
-          : `https://wealthyexile.com/economy?${new URLSearchParams({ league, category: category! })}`
+        if (source === 'ggg') {
+          void gggExchangeQuotes(league).then(snapshot => {
+            if (!snapshot) {
+              res.writeHead(502).end()
+              return
+            }
+            res.writeHead(200, {
+              'content-type': 'application/json; charset=utf-8',
+              'cache-control': 'no-store'
+            }).end(JSON.stringify(snapshot))
+          }).catch(() => res.writeHead(502).end())
+          return
+        }
+        if (source !== 'wealthy' || !category || !/^[a-z][a-z -]{0,49}$/i.test(category)) {
+          res.writeHead(400).end()
+          return
+        }
+        const url = `https://wealthyexile.com/economy?${new URLSearchParams({ league, category })}`
         void net.fetch(url, {
           credentials: 'omit',
           redirect: 'error',

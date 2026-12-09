@@ -1,4 +1,5 @@
 import type { IpcEvent, IpcEventPayload, UpdateInfo, HostState } from '@ipc/types'
+import { readFaustusView } from '@ipc/faustus-view'
 import { shallowRef } from 'vue'
 import Sockette from 'sockette'
 
@@ -8,8 +9,12 @@ class HostTransport {
   logs = shallowRef('')
   version = shallowRef('0.0.00000')
   updateInfo = shallowRef<UpdateInfo>({ state: 'initial' })
+  faustusView = shallowRef(readFaustusView(undefined))
 
   async init () {
+    this.onEvent('MAIN->CLIENT::faustus-view-changed', view => {
+      this.faustusView.value = view
+    })
     this.onEvent('MAIN->CLIENT::log-entry', (entry) => {
       this.logs.value += entry.message
     })
@@ -58,6 +63,7 @@ class HostTransport {
     // TODO: refactor this
     this.version.value = config.version
     this.updateInfo.value = config.updater
+    this.faustusView.value = readFaustusView(config.faustusView)
     return config.contents
   }
 
