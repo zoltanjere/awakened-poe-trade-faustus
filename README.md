@@ -4,7 +4,9 @@ A Windows fork of [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-tr
 
 ## Using the fork
 
-Start **Awakened PoE Trade Faustus.exe** from an extracted Windows build. Use your Awakened price-check hotkey on an exchangeable item, or open the overlay menu and choose **Faustus** to search manually. The recommendation appears above the Chaos and Divine quotes. **Suggested Faustus order** uses your available quantity and target rate and shows the minimum stock needed when there is too little to list.
+Start **Awakened PoE Trade Faustus.exe** from an extracted Windows build. Use your Awakened price-check hotkey on an exchangeable item, or open the overlay menu and choose **Faustus** to search manually. The recommendation banner shows the poe.ninja item price above the Chaos and Divine exchange quotes.
+
+In **Suggested Faustus order**, use the copy icons beside **I Have** and **I Want** to copy plain numbers. The stacked arrows change the payout by one orb and recalculate the item quantity. Faustus shows how many extra items you need when you step above your stock. If the stock is too low for the initial order, **Set stock to …** fills the minimum.
 
 The open card checks prices about every five minutes. **Refresh prices** retries the market feeds on demand, while **Start Faustus.cmd** checks GitHub for app updates.
 

@@ -28,18 +28,29 @@
     <div v-if="expanded && !league" class="mt-2 text-gray-400">Select a supported PC trade league in the title bar.</div>
     <div v-else-if="expanded && current" class="mt-2" aria-live="polite">
       <template v-if="prices?.rates">
-        <div v-if="comparison.verdict !== 'unknown'" class="mb-2" role="group" aria-label="Sell recommendation">
-          <div class="faustus-recommendation" :class="{ 'faustus-recommendation-tie': comparison.verdict === 'tie' }">
-            <strong class="faustus-recommendation-title">{{ recommendation }}</strong>
-            <strong class="faustus-recommendation-percent" aria-label="Percentage difference">
-              {{ comparison.verdict === 'tie' ? '' : '+' }}{{ number(comparison.percent) }}%
-            </strong>
-            <span class="faustus-recommendation-difference">
-              <faustus-orb-amount :amount="number(comparison.difference * differenceQuantity)" currency="chaos" />
-              more per {{ differenceQuantity === 1 ? 'item' : `${number(differenceQuantity)} items` }}
-            </span>
+        <div v-if="comparison.verdict !== 'unknown' || itemPrice" class="mb-2" role="group" aria-label="Sell recommendation">
+          <div class="faustus-recommendation"
+            :class="{ 'faustus-recommendation-with-price': itemPrice, 'faustus-recommendation-neutral':
+              comparison.verdict === 'tie' || comparison.verdict === 'unknown' }">
+            <template v-if="comparison.verdict !== 'unknown'">
+              <div class="faustus-recommendation-copy">
+                <strong class="faustus-recommendation-title">{{ recommendation }}</strong>
+                <span class="faustus-recommendation-difference">
+                  <faustus-orb-amount :amount="number(comparison.difference * differenceQuantity)" currency="chaos" />
+                  {{ differenceQuantity === 1 ? 'more per item' : 'more / 1k items' }}
+                </span>
+              </div>
+              <strong class="faustus-recommendation-percent" aria-label="Percentage difference">
+                {{ comparison.verdict === 'tie' ? '' : '+' }}{{ number(comparison.percent) }}%
+              </strong>
+            </template>
+            <span v-else class="faustus-recommendation-unavailable text-xs text-gray-300">{{ unavailable[comparison.reason] }}</span>
+            <div v-if="itemPrice" class="faustus-item-price" role="group" aria-label="Item price" title="poe.ninja reference price">
+              <span class="text-xs font-normal text-gray-300">Item price</span>
+              <strong><faustus-orb-amount :amount="itemPrice.amount" :currency="itemPrice.currency" /></strong>
+            </div>
           </div>
-          <p v-if="comparison.mixedHours" class="mt-1 text-xs text-gray-400">
+          <p v-if="comparison.verdict !== 'unknown' && comparison.mixedHours" class="mt-1 text-xs text-gray-400">
             Estimate based on different Faustus trade hours.
           </p>
         </div>
@@ -105,8 +116,12 @@
               </label>
               <dl class="faustus-order-output mt-2 px-3 py-1.5">
                 <dt class="text-xs text-gray-400">I Have</dt>
-                <dd class="font-semibold tabular-nums">
+                <dd class="faustus-order-amount font-semibold tabular-nums">
                   {{ suggestedOrder ? `${number(suggestedOrder.items)} ${suggestedOrder.items === 1 ? 'item' : 'items'}` : '—' }}
+                  <button v-if="suggestedOrder" type="button" class="faustus-copy" aria-label="Copy I Have"
+                    title="Copy item quantity" @click="copyOrderAmount('items')">
+                    <span class="faustus-copy-glyph" aria-hidden="true" />
+                  </button>
                 </dd>
               </dl>
             </div>
@@ -118,11 +133,22 @@
                   class="mt-1 block w-full min-w-0 rounded border border-gray-600 bg-gray-900 px-1.5 py-0.5 tabular-nums text-sm text-gray-100 focus:border-gray-400"
                   @input="listingRateOverride = ($event.target as HTMLInputElement).value" />
               </label>
-              <dl class="faustus-order-output mt-2 px-3 py-1.5">
+              <dl class="faustus-order-output relative mt-2 px-3 py-1.5" :class="{ 'pr-10': suggestedOrder }">
                 <dt class="text-xs text-gray-400">I Want</dt>
-                <dd class="font-semibold">
-                  <faustus-orb-amount v-if="suggestedOrder"
-                    :amount="number(suggestedOrder.orbs)" :currency="payoutCurrency" />
+                <dd class="faustus-order-amount font-semibold">
+                  <template v-if="suggestedOrder">
+                    <faustus-orb-amount :amount="number(suggestedOrder.orbs)" :currency="payoutCurrency" />
+                    <button type="button" class="faustus-copy" aria-label="Copy I Want"
+                      title="Copy payout quantity" @click="copyOrderAmount('orbs')">
+                      <span class="faustus-copy-glyph" aria-hidden="true" />
+                    </button>
+                    <span class="faustus-order-steps" role="group" aria-label="Adjust payout">
+                      <button type="button" class="faustus-order-step faustus-order-step-up" aria-label="Increase payout by one"
+                        :disabled="!higherOrder" @click="setOrderPayout(higherOrder?.orbs)" />
+                      <button type="button" class="faustus-order-step faustus-order-step-down" aria-label="Decrease payout by one"
+                        :disabled="!lowerOrder" @click="setOrderPayout(lowerOrder?.orbs)" />
+                    </span>
+                  </template>
                   <span v-else>—</span>
                 </dd>
               </dl>
@@ -130,16 +156,22 @@
           </div>
           <div v-if="suggestedOrder"
             class="flex items-center justify-between gap-2 border-t border-gray-700 px-3 py-1 text-xs text-gray-300">
-            <span>{{ number(suggestedOrder.left) }} left over</span>
+            <span class="inline-flex items-baseline flex-wrap gap-x-2">
+              <span v-if="suggestedOrder.left < 0" class="text-yellow-200">{{ number(-suggestedOrder.left) }} more items needed</span>
+              <span v-else>{{ number(suggestedOrder.left) }} left over</span>
+              <span class="text-yellow-200" role="status">{{ copyFeedback }}</span>
+            </span>
             <span v-if="targetInChaos !== undefined" aria-label="Target price in Chaos"
               :title="`${orbTotal(targetInChaos * 1000)} Chaos Orbs per 1,000 items`">
               <faustus-orb-amount :amount="formatExchangeRate(targetInChaos)" currency="chaos" />
             </span>
           </div>
-          <p v-else-if="stockText && listingRateOverride !== ''" class="truncate border-t border-gray-700 px-3 py-1 text-xs text-gray-400"
-            :title="orderUnavailable">
-            {{ orderUnavailable }}
-          </p>
+          <div v-else-if="stockText && listingRateOverride !== ''" class="faustus-order-minimum flex items-center justify-between gap-2 border-t border-gray-700 px-3 py-1 text-xs text-gray-400">
+            <span class="truncate" :title="orderUnavailable">{{ orderUnavailable }}</span>
+            <button v-if="requiredStock !== undefined" type="button" class="faustus-fill" @click="fillMinimumStock">
+              Set stock to {{ number(requiredStock) }}
+            </button>
+          </div>
         </div>
         <div class="mt-2 flex items-center justify-between flex-wrap gap-x-2 gap-y-1 text-xs text-gray-400">
           <span>
@@ -158,7 +190,7 @@
               class="w-16 rounded border border-gray-600 bg-gray-800 px-1.5 py-0.5 text-right tabular-nums text-gray-100 focus:border-gray-400"
               @input="chaosInput = ($event.target as HTMLInputElement).value"
               @blur="resetEmptyChaosInput" />
-            <img src="/images/chaos.png" alt="" class="w-[1em] h-[1em] shrink-0 object-contain" />
+            <faustus-orb-amount amount="" currency="chaos" />
             <button type="button" class="w-5 h-5 rounded hover:bg-gray-700 text-gray-300"
               title="Reset to one Divine" aria-label="Reset to one Divine"
               :class="{ invisible: chaosInput === undefined }" @click="chaosInput = undefined">
@@ -194,7 +226,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ITEMS_ITERATOR } from '@/assets/data'
 import type { ParsedItem } from '@/parser'
 import { useLeagues } from '@/web/background/Leagues'
-import { usePoeninja } from '@/web/background/Prices'
+import { displayRounding, usePoeninja } from '@/web/background/Prices'
 import FaustusOrbAmount from './FaustusOrbAmount.vue'
 import { compareRates, convertExchangeRate, formatExchangeRate, formatTradeVolume, listingRateInput, minimumStockForOrder, orderForStock, searchExchangeItems } from './faustus-rates'
 import type { ExchangeItem } from './faustus-rates'
@@ -212,6 +244,8 @@ const chaosInput = ref<string>()
 const listingRateOverride = ref<string>()
 const stockOverride = ref<string>()
 const payoutOverride = ref<'chaos' | 'divine'>()
+const orderPayout = ref<number>()
+const copyFeedback = ref('')
 const now = ref(Date.now())
 const catalog = [...new Map(Array.from(ITEMS_ITERATOR('"exchangeable":true'), item => [item.refName, item])).values()]
 const current = computed(() => props.manual ? selection.value : props.item?.info)
@@ -288,17 +322,48 @@ const targetInChaos = computed(() => {
   const equivalent = orderRate.value.itemsPerOrb ? chaosPerDivine / target.value : chaosPerDivine * target.value
   if (Number.isFinite(equivalent)) return equivalent
 })
-const suggestedOrder = computed(() => {
+function orderForPayout (payout?: number) {
   if (!stock.value || !orderRate.value) return
-  return orderForStock(stock.value, target.value, orderRate.value.itemsPerOrb)
+  return orderForStock(stock.value, target.value, orderRate.value.itemsPerOrb, payout)
+}
+
+const suggestedOrder = computed(() => orderForPayout(orderPayout.value))
+const lowerOrder = computed(() => suggestedOrder.value && orderForPayout(suggestedOrder.value.orbs - 1))
+const higherOrder = computed(() => suggestedOrder.value && orderForPayout(suggestedOrder.value.orbs + 1))
+const requiredStock = computed(() => {
+  if (!stock.value || !orderRate.value) return
+  const minimum = minimumStockForOrder(target.value, orderRate.value.itemsPerOrb)
+  if (minimum !== undefined && stock.value < minimum) return minimum
 })
 const orderUnavailable = computed(() => {
   if (!stock.value) return 'Enter a positive whole number of items.'
   if (!orderRate.value || !Number.isFinite(target.value) || target.value <= 0) return 'Enter a positive target rate.'
-  const minimum = minimumStockForOrder(target.value, orderRate.value.itemsPerOrb)
-  if (minimum !== undefined && stock.value < minimum) return `Need at least ${number(minimum)} items at this rate.`
+  if (requiredStock.value !== undefined) return `Need at least ${number(requiredStock.value)} items at this rate.`
   return 'No whole-number order at this rate.'
 })
+
+function setOrderPayout (payout: number | undefined) {
+  if (payout === undefined) return
+  orderPayout.value = payout
+  copyFeedback.value = ''
+}
+
+function fillMinimumStock () {
+  if (requiredStock.value === undefined) return
+  stockOverride.value = String(requiredStock.value)
+}
+
+async function copyOrderAmount (field: 'items' | 'orbs') {
+  const order = suggestedOrder.value
+  if (!order) return
+
+  try {
+    await navigator.clipboard.writeText(String(order[field]))
+    if (suggestedOrder.value === order) copyFeedback.value = `Copied ${order[field]}`
+  } catch {
+    if (suggestedOrder.value === order) copyFeedback.value = 'Could not copy'
+  }
+}
 const recommendation = computed(() => ({
   chaos: 'Sell for Chaos', divine: 'Sell for Divines', tie: 'Roughly equal', unknown: ''
 })[comparison.value.verdict])
@@ -310,6 +375,16 @@ const unavailable = {
 const ninjaPrice = computed(() => {
   const item = current.value && catalog.find(item => item.refName === current.value?.refName)
   return item ? ninja.findPriceByQuery({ name: item.refName, ns: item.namespace, variant: undefined }) : undefined
+})
+const itemPrice = computed(() => {
+  const chaos = ninjaPrice.value?.chaos
+  if (chaos === undefined || !Number.isFinite(chaos) || chaos <= 0) return
+
+  const quote = current.value?.refName === 'Divine Orb' ? { min: chaos, currency: 'chaos' } : ninja.autoCurrency(chaos)
+  return {
+    amount: displayRounding(quote.min, props.manual || props.item?.stackSize != null),
+    currency: quote.currency === 'div' ? 'divine' as const : 'chaos' as const
+  }
 })
 const watchLink = computed(() => `https://poe.watch/?league=${encodeURIComponent(league.value ?? '')}`)
 const wealthyCategory = computed(() => {
@@ -384,6 +459,10 @@ watch([league, () => current.value?.refName, checkedStack], () => {
 })
 watch([league, () => current.value?.refName, payoutCurrency, () => orderRate.value?.itemsPerOrb],
   () => { listingRateOverride.value = undefined })
+watch([league, () => current.value?.refName, stock, target, payoutCurrency], () => {
+  orderPayout.value = undefined
+  copyFeedback.value = ''
+})
 watch(searchInput, input => input?.focus(), { flush: 'post' })
 let timer: ReturnType<typeof setInterval>
 onMounted(() => { timer = setInterval(() => refresh(), EXCHANGE_CHECK_INTERVAL) })
@@ -413,14 +492,27 @@ onUnmounted(() => clearInterval(timer))
   background: #25395e;
 }
 
-.faustus-recommendation-tie {
+.faustus-recommendation-with-price {
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  padding-inline-start: 8px;
+}
+
+.faustus-recommendation-neutral {
   border-inline-start-color: #9eb4d1;
   color: #d7e4f6;
 }
 
+.faustus-recommendation-copy {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  container-type: inline-size;
+}
+
 .faustus-recommendation-title {
-  font-size: 1.2rem;
+  display: block;
+  font-size: min(1.2rem, 12.5cqi);
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 .faustus-recommendation-percent {
@@ -431,10 +523,35 @@ onUnmounted(() => clearInterval(timer))
   line-height: 1;
 }
 
-.faustus-recommendation-difference {
+.faustus-recommendation-with-price .faustus-recommendation-percent {
+  grid-column: 3;
+  justify-self: center;
+  align-self: center;
+}
+
+.faustus-item-price {
+  --faustus-orb-scale: 0.83;
+  display: grid;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-items: center;
+  color: #eef5ff;
+  line-height: 1.1;
+}
+
+.faustus-item-price strong {
+  font-size: 1.5rem;
+}
+
+.faustus-recommendation-unavailable {
   grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.faustus-recommendation-difference {
   color: #e0e9fa;
-  font-size: 0.75rem;
+  font-size: min(0.75rem, 8.5cqi);
+  white-space: nowrap;
 }
 
 .faustus-quotes,
@@ -452,5 +569,103 @@ onUnmounted(() => clearInterval(timer))
 
 .faustus-order-output {
   background: #284570;
+}
+
+.faustus-order-amount {
+  display: flex;
+  min-height: 1.5rem;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.faustus-copy {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  color: #dceaff;
+  border-radius: 3px;
+}
+
+.faustus-copy:hover {
+  color: #fff;
+}
+
+.faustus-copy-glyph {
+  position: relative;
+  display: block;
+  width: 1rem;
+  height: 1rem;
+}
+
+.faustus-copy-glyph::before,
+.faustus-copy-glyph::after {
+  content: '';
+  position: absolute;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+.faustus-copy-glyph::before {
+  inset: 1px auto auto 1px;
+  width: 8px;
+  height: 9px;
+  border-inline-end: 0;
+  border-block-end: 0;
+  border-radius: 2px 0 0;
+}
+
+.faustus-copy-glyph::after {
+  inset: 4px auto auto 4px;
+  width: 10px;
+  height: 11px;
+}
+
+.faustus-order-steps {
+  position: absolute;
+  inset-inline-end: 0.5rem;
+  inset-block-start: 50%;
+  display: grid;
+  gap: 2px;
+  transform: translateY(-50%);
+}
+
+.faustus-order-step,
+.faustus-fill {
+  border: 1px solid #6b83a8;
+  border-radius: 4px;
+  background: #1b304e;
+  color: #e6f0ff;
+}
+
+.faustus-order-step {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.25rem;
+  font: 0.8rem/1 system-ui, sans-serif;
+}
+
+.faustus-order-step-up::before { content: '↑'; }
+.faustus-order-step-down::before { content: '↓'; }
+
+.faustus-order-step:disabled {
+  opacity: 0.45;
+}
+
+.faustus-order-step:hover:enabled,
+.faustus-fill:hover {
+  background: #31517a;
+}
+
+.faustus-order-minimum {
+  border-inline-start: 2px solid #98aed1;
+}
+
+.faustus-fill {
+  flex: none;
+  padding: 0.2rem 0.45rem;
 }
 </style>

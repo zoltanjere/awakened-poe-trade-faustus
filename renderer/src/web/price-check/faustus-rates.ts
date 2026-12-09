@@ -27,15 +27,15 @@ export function listingRateInput (value: number) {
   return { amount: itemsPerOrb ? items / orbs : orbs / items, itemsPerOrb }
 }
 
-export function orderForStock (stock: number, target: number, itemsPerPayoutOrb: boolean) {
+export function orderForStock (stock: number, target: number, itemsPerPayoutOrb: boolean, requestedOrbs?: number) {
   if (!Number.isSafeInteger(stock) || stock < 1 || !positive(target)) return
 
   const itemsPerOrb = itemsPerPayoutOrb ? target : 1 / target
-  const orbs = floorOrderAmount(stock / itemsPerOrb)
+  const orbs = requestedOrbs ?? floorOrderAmount(stock / itemsPerOrb)
   if (!Number.isSafeInteger(orbs) || orbs < 1) return
 
-  // Keep the offer within stock and the realized rate at least as good as the target.
-  const items = Math.min(stock, floorOrderAmount(orbs * itemsPerOrb))
+  const calculatedItems = floorOrderAmount(orbs * itemsPerOrb)
+  const items = requestedOrbs === undefined ? Math.min(stock, calculatedItems) : calculatedItems
   if (!Number.isSafeInteger(items) || items < 1) return
   return { items, orbs, left: stock - items }
 }

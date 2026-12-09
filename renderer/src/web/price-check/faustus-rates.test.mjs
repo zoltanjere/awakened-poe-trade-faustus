@@ -49,6 +49,19 @@ test('makes an order directly from the target number of items per payout orb', (
   assert.deepEqual(orderForStock(128324, 11.4, true), { items: 128318, orbs: 11256, left: 6 })
 })
 
+test('allows an explicit whole-orb payout above the stock-based suggestion', () => {
+  assert.deepEqual(orderForStock(30501, 2929, true, 9), { items: 26361, orbs: 9, left: 4140 })
+  assert.deepEqual(orderForStock(30501, 2929, true, 10), { items: 29290, orbs: 10, left: 1211 })
+  assert.deepEqual(orderForStock(30501, 2929, true), { items: 29290, orbs: 10, left: 1211 })
+  assert.deepEqual(orderForStock(30501, 2929, true, 11), { items: 32219, orbs: 11, left: -1718 })
+  assert.deepEqual(orderForStock(30501, 2929, true, 12), { items: 35148, orbs: 12, left: -4647 })
+  assert.equal(orderForStock(30501, 2929, true, 0), undefined)
+  assert.equal(orderForStock(30501, 2929, true, 9.5), undefined)
+  assert.deepEqual(orderForStock(5, 2, false, 8), { items: 4, orbs: 8, left: 1 })
+  assert.deepEqual(orderForStock(5, 2, false, 12), { items: 6, orbs: 12, left: -1 })
+  assert.equal(orderForStock(5, 2, false, 1), undefined)
+})
+
 test('supports Chaos per item and does not lose whole orbs due to floating-point rounding', () => {
   assert.deepEqual(orderForStock(5, 1.8, false), { items: 5, orbs: 9, left: 0 })
   assert.deepEqual(orderForStock(2, 1.5, false), { items: 2, orbs: 3, left: 0 })
