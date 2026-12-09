@@ -33,7 +33,7 @@ export const usePoeninja = createGlobalState(() => {
   const xchgRate = shallowRef<number | undefined>(undefined)
 
   const isLoading = shallowRef(false)
-  let PRICES_DB: PriceDatabase = []
+  const pricesDb = shallowRef<PriceDatabase>([])
   let lastUpdateTime = 0
   let downloadController: AbortController | undefined
   let lastInterestTime = 0
@@ -56,7 +56,7 @@ export const usePoeninja = createGlobalState(() => {
       })
       const jsonBlob = await response.text()
 
-      PRICES_DB = splitJsonBlob(jsonBlob)
+      pricesDb.value = splitJsonBlob(jsonBlob)
       const divine = findPriceByQuery({ ns: 'ITEM', name: 'Divine Orb', variant: undefined })
       if (divine && divine.chaos >= 30) {
         xchgRate.value = divine.chaos
@@ -95,7 +95,7 @@ export const usePoeninja = createGlobalState(() => {
       chaos: 0
     }).replace(':0}', ':')
 
-    for (const { ns, url, lines } of PRICES_DB) {
+    for (const { ns, url, lines } of pricesDb.value) {
       if (ns !== query.ns) continue
 
       const startPos = lines.indexOf(searchString)
@@ -139,7 +139,7 @@ export const usePoeninja = createGlobalState(() => {
 
   watch(leagues.selectedId, () => {
     xchgRate.value = undefined
-    PRICES_DB = []
+    pricesDb.value = []
     load(true)
   })
 
@@ -148,7 +148,7 @@ export const usePoeninja = createGlobalState(() => {
     findPriceByQuery,
     autoCurrency,
     queuePricesFetch,
-    initialLoading: () => isLoading.value && !PRICES_DB.length
+    initialLoading: () => isLoading.value && !pricesDb.value.length
   }
 })
 

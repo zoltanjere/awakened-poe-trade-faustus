@@ -11,6 +11,8 @@
             <template v-if="widget.title">{{ widget.title }}</template>
           </button>
         </template>
+        <button class="bg-gray-800 rounded text-gray-100 p-2 leading-none border border-gray-800"
+          @click="openFaustus">Faustus</button>
         <ui-popover>
           <template #target>
             <button class="rounded text-gray-600 px-2 py-1 leading-none"><i class="fas fa-ellipsis-h"></i></button>
@@ -44,6 +46,7 @@ import UiPopover from '@/web/ui/Popover.vue'
 import { Widget as IWidget, WidgetManager, WidgetMenu, WidgetSpec } from './interfaces'
 import { registry } from './widget-registry'
 import { Host } from '@/web/background/IPC'
+import { faustusSearchRequest } from '@/web/price-check/useFaustus'
 import Widget from './Widget.vue'
 import { useI18nNs } from '@/web/i18n'
 
@@ -100,6 +103,9 @@ export default defineComponent({
     return {
       t,
       widgets,
+      openFaustus () {
+        faustusSearchRequest.value++
+      },
       instantiableWidgets: computed(() => {
         return registry.widgets
           .filter(({ widget }) => widget.instances === 'multi')

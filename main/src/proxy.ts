@@ -18,6 +18,31 @@ export class HttpProxy {
   ) {
     server.addListener('request', (req, res) => {
       if (!req.url?.startsWith('/proxy/')) return
+      if (req.url.startsWith('/proxy/faustus?')) {
+        const league = new URLSearchParams(req.url.slice('/proxy/faustus?'.length)).get('league')
+        if (req.method !== 'GET' || !league || league.length > 100) {
+          res.writeHead(400).end()
+          return
+        }
+        const query = new URLSearchParams({ league, game: 'poe1' })
+        void net.fetch(`https://api.poe.watch/exchange/ratios?${query}`, {
+          credentials: 'omit',
+          redirect: 'error',
+          cache: 'no-cache',
+          signal: AbortSignal.timeout(12000)
+        }).then(async (response) => {
+          if (!response.ok) {
+            res.writeHead(response.status).end()
+            return
+          }
+          const json = await response.text()
+          res.writeHead(200, {
+            'content-type': 'application/json',
+            'cache-control': 'no-cache'
+          }).end(json)
+        }).catch(() => res.writeHead(502).end())
+        return
+      }
       const host = req.url.split('/', 3)[2]
 
       const official = PROXY_HOSTS.find(entry => entry.host === host)?.official

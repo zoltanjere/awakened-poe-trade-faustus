@@ -8,7 +8,8 @@
     <div v-if="!isBrowserShown" class="layout-column shrink-0"
       style="width: var(--game-panel);">
     </div>
-    <div id="price-window" class="layout-column shrink-0 text-gray-200 pointer-events-auto" style="width: 28.75rem;">
+    <div id="price-window" class="layout-column shrink-0 text-gray-200 pointer-events-auto"
+      :class="{ 'self-start !h-auto max-h-full overflow-y-auto': manualFaustus }" style="width: 28.75rem;">
       <AppTitleBar @close="closePriceCheck" @click="openLeagueSelection" :title="title">
         <ui-popover v-if="stableOrbCost" trigger="click" boundary="#price-window">
           <template #target>
@@ -29,6 +30,8 @@
       </AppTitleBar>
       <div class="grow layout-column min-h-0 bg-gray-800">
         <background-info />
+        <faustus-panel v-if="manualFaustus || exchangeItem" :manual="manualFaustus"
+          :item="exchangeItem" :active="config.wmWants === 'show'" />
         <check-position-circle v-if="showCheckPos"
           :position="checkPosition" style="z-index: -1;" />
         <template v-if="item?.isErr()">
@@ -60,7 +63,7 @@
       }">
         <related-items v-if="item?.isOk()" class="pointer-events-auto"
           :item="item.value" :click-position="clickPosition" />
-        <rate-limiter-state class="pointer-events-auto" />
+        <rate-limiter-state v-if="!manualFaustus" class="pointer-events-auto" />
       </div>
     </div>
   </div>
@@ -73,6 +76,8 @@ import { useI18n } from 'vue-i18n'
 import UiErrorBox from '@/web/ui/UiErrorBox.vue'
 import UiPopover from '@/web/ui/Popover.vue'
 import CheckedItem from './CheckedItem.vue'
+import FaustusPanel from './FaustusPanel.vue'
+import { faustusSearchRequest } from './useFaustus'
 import BackgroundInfo from './BackgroundInfo.vue'
 import { MainProcess, Host } from '@/web/background/IPC'
 import { usePoeninja } from '../background/Prices'
@@ -123,6 +128,7 @@ export default defineComponent({
   components: {
     AppTitleBar,
     CheckedItem,
+    FaustusPanel,
     UnidentifiedResolver,
     BackgroundInfo,
     RelatedItems,
@@ -148,11 +154,24 @@ export default defineComponent({
     })
 
     const item = shallowRef<null | Result<ParsedItem, ParseError>>(null)
+    const manualFaustus = shallowRef(false)
+    const exchangeItem = computed(() => {
+      if (item.value?.isOk() && item.value.value.info.exchangeable) return item.value.value
+    })
     const advancedCheck = shallowRef(false)
     const checkPosition = shallowRef({ x: 1, y: 1 })
 
+    watch(faustusSearchRequest, () => {
+      closeBrowser()
+      item.value = null
+      manualFaustus.value = true
+      checkPosition.value = { x: 1, y: 1 }
+      wm.show(props.config.wmId)
+    })
+
     MainProcess.onEvent('MAIN->CLIENT::item-text', (e) => {
       if (e.target !== 'price-check') return
+      manualFaustus.value = false
 
       if (Host.isElectron && !e.focusOverlay) {
         // everything in CSS pixels
@@ -208,15 +227,18 @@ export default defineComponent({
     watch(() => props.config.wmWants, (state) => {
       if (state === 'hide') {
         closeBrowser()
+        manualFaustus.value = false
       }
     })
 
     const leagues = useLeagues()
-    const title = computed(() => leagues.selectedId.value || 'Awakened PoE Trade')
+    const title = computed(() => leagues.selectedId.value
+      ? `${leagues.selectedId.value} · Faustus`
+      : 'Awakened PoE Trade Faustus')
     const stableOrbCost = computed(() => (xchgRate.value) ? Math.round(xchgRate.value) : null)
     const isBrowserShown = computed(() => props.config.wmFlags.includes('has-browser'))
     const overlayKey = computed(() => AppConfig().overlayKey)
-    const showCheckPos = computed(() => wm.active.value && props.config.showCursor)
+    const showCheckPos = computed(() => wm.active.value && props.config.showCursor && !manualFaustus.value)
     const isLeagueSelected = computed(() => Boolean(leagues.selectedId.value))
     const clickPosition = computed(() => {
       if (isBrowserShown.value) {
@@ -288,6 +310,8 @@ export default defineComponent({
       showCheckPos,
       checkPosition,
       item,
+      exchangeItem,
+      manualFaustus,
       advancedCheck,
       handleIdentification,
       overlayKey,

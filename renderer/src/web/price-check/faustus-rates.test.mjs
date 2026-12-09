@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { compareRates, convertExchangeRate, formatExchangeRate, formatTradeVolume, listingRateInput, orderForStock, readWatchRates, searchExchangeItems } from './faustus-rates.ts'
+
+const hour = 1796727600
+const now = (hour + 4500) * 1000
+const quote = (value, pairID = 10, extra = {}) => ({
+  value, timestamp: hour, pairID, volume: 100, lowConfidence: false, ...extra
+})
+
+test('compares direct pairs on a common Chaos basis', () => {
+  const result = compareRates(quote(290), quote(1.4, 11), quote(210, 12), now)
+  assert.equal(result.verdict, 'divine')
+  assert.equal(result.difference, 4)
+})
+
+test('shows bulk rates as reciprocals and compares Divine proceeds in Chaos', () => {
+  const chaos = 1 / 17
+  const divine = 1 / (13 * 240)
+  const result = compareRates(quote(chaos), quote(divine, 11), quote(240, 12), now)
+  assert.equal(formatExchangeRate(chaos, 'en-US'), '≈1/17')
+  assert.equal(formatExchangeRate(divine, 'en-US'), '≈1/3,120')
+  assert.equal(formatExchangeRate(result.divineInChaos, 'en-US'), '≈1/13')
+})
+
+test('rounds non-integral ratios sensibly and keeps regular orb amounts readable', () => {
+  assert.equal(formatExchangeRate(1 / 15.4, 'en-US'), '≈1/15.4')
+  assert.equal(formatExchangeRate(0.477, 'en-US'), '0.5')
+  assert.equal(formatExchangeRate(1.4043, 'en-US'), '1.4')
+})
+
+test('makes an order directly from the target number of items per payout orb', () => {
+  assert.deepEqual(orderForStock(124, 40, true), { items: 120, orbs: 3, left: 4 })
+  assert.deepEqual(orderForStock(198, 41.3, true), { items: 165, orbs: 4, left: 33 })
+  assert.deepEqual(orderForStock(128324, 11.4, true), { items: 128318, orbs: 11256, left: 6 })
+})
+
+test('supports Chaos per item and does not lose whole orbs due to floating-point rounding', () => {
+  assert.deepEqual(orderForStock(5, 1.8, false), { items: 5, orbs: 9, left: 0 })
+  assert.deepEqual(orderForStock(2, 1.5, false), { items: 2, orbs: 3, left: 0 })
+  assert.deepEqual(orderForStock(36, 11.999, true), { items: 35, orbs: 3, left: 1 })
+})
+
+test('prefills a target in the units shown in the market comparison', () => {
+  assert.deepEqual(listingRateInput(1 / 41.3), { amount: 41.3, itemsPerOrb: true })
+  assert.deepEqual(listingRateInput(1 / 38.8), { amount: 38.8, itemsPerOrb: true })
+  assert.deepEqual(listingRateInput(1.845), { amount: 1.8, itemsPerOrb: false })
+})
+
+test('requires a valid target and enough stock for a whole payout', () => {
+  assert.equal(orderForStock(39, 40, true), undefined)
+  assert.equal(orderForStock(128324, 0, true), undefined)
+  assert.equal(orderForStock(0, 11.4, true), undefined)
+})
+
+test('shows a Chaos quote converted to Divines even without a direct Divine quote', () => {
+  assert.equal(convertExchangeRate(quote(306.9), quote(248.6, 12), 'chaos', now), 306.9 / 248.6)
+  assert.equal(convertExchangeRate(quote(1.8), quote(248.6, 12), 'divine', now), 1.8 * 248.6)
+  assert.equal(convertExchangeRate(quote(306.9), quote(248.6, 12, { lowConfidence: true }), 'chaos', now), undefined)
+})
+
+test('abbreviates traded volume without rounding up to the next unit', () => {
+  assert.equal(formatTradeVolume(999), '999')
+  assert.equal(formatTradeVolume(800000), '800k')
+  assert.equal(formatTradeVolume(999999), '999k')
+  assert.equal(formatTradeVolume(16802602), '16m')
+  assert.equal(formatTradeVolume(2100000000), '2b')
+})
+
+test('reports Chaos and near ties', () => {
+  assert.equal(compareRates(quote(320), quote(1.4, 11), quote(210, 12), now).verdict, 'chaos')
+  assert.equal(compareRates(quote(292), quote(1.4, 11), quote(210, 12), now).verdict, 'tie')
+})
+
+test('requires a separate direct pair in each currency', () => {
+  assert.equal(compareRates(quote(290), undefined, quote(210, 12), now).reason, 'missing')
+  assert.equal(compareRates(quote(290), quote(1.4), quote(210, 12), now).reason, 'missing')
+})
+
+test('compares the Glyphic Fossil Faustus quotes from different recent hours', () => {
+  const result = compareRates(
+    quote(48.5040650406504, 12437, { volume: 123 }),
+    quote(0.4772727272727273, 12445, { timestamp: hour - 7200, volume: 44 }),
+    quote(241.98608100948803, 139),
+    (hour + 6600) * 1000
+  )
+  assert.equal(result.verdict, 'divine')
+  assert.equal(result.mixedHours, true)
+  assert.equal(Number(result.difference.toFixed(1)), 67)
+})
+
+test('marks same-hour comparisons without the timing caveat', () => {
+  assert.equal(compareRates(quote(290), quote(1.4, 11), quote(210, 12), now).mixedHours, false)
+})
+
+test('uses the end of the trade hour when measuring age', () => {
+  const result = compareRates(
+    quote(290), quote(1.4, 11, { timestamp: hour - 18000 }), quote(210, 12),
+    (hour + 7199) * 1000
+  )
+  assert.equal(result.verdict, 'divine')
+  assert.equal(compareRates(
+    quote(290), quote(1.4, 11, { timestamp: hour - 18000 }), quote(210, 12),
+    (hour + 7201) * 1000
+  ).reason, 'stale')
+})
+
+test('withholds a verdict for an old conversion, future timestamp or low confidence', () => {
+  assert.equal(compareRates(
+    quote(290), quote(1.4, 11), quote(210, 12, { timestamp: hour - 10800 }), now
+  ).reason, 'stale')
+  assert.equal(compareRates(quote(290), quote(1.4, 11, { timestamp: hour + 7200 }), quote(210, 12), now).reason, 'stale')
+  assert.equal(compareRates(quote(290), quote(1.4, 11, { lowConfidence: true }), quote(210, 12), now).reason, 'thin')
+})
+
+test('uses direct values only and drops placeholder records', () => {
+  const rates = readWatchRates({ items: [
+    { name: 'Devouring Fragment', divine: { value: 0, pairID: null, timestamp: 0 },
+      chaos: { ...quote(290), divineValue: 1.4 } }
+  ] })
+  assert.equal(rates.get('Devouring Fragment').chaos.value, 290)
+  assert.equal(rates.get('Devouring Fragment').divine, undefined)
+  assert.throws(() => readWatchRates({ items: null }))
+})
+
+test('finds an exchangeable fragment with typos, partial words and reversed word order', () => {
+  const catalog = [
+    { name: 'Decaying Fragment', refName: 'Decaying Fragment' },
+    { name: 'Devouring Fragment', refName: 'Devouring Fragment' },
+    { name: 'Devouring Orb', refName: 'Devouring Orb' }
+  ]
+  assert.equal(searchExchangeItems(catalog, 'frgment devour')[0].name, 'Devouring Fragment')
+  assert.equal(searchExchangeItems(catalog, 'fragment devouring')[0].name, 'Devouring Fragment')
+  assert.deepEqual(searchExchangeItems(catalog, 'random unrelated'), [])
+})
