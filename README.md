@@ -8,13 +8,25 @@ Start **Awakened PoE Trade Faustus.exe** from an extracted Windows build. Use yo
 
 ## Install and update from GitHub
 
-On Windows x64, install [Git for Windows](https://git-scm.com/install/windows) and [Node.js 24](https://nodejs.org/en/download) with npm once. In PowerShell, clone the branch into a short path you own:
+On Windows x64, install [Git for Windows](https://git-scm.com/install/windows) and [Node.js 24](https://nodejs.org/en/download) with npm once. Choose the commands for the terminal you use.
+
+### Git Bash (MINGW64)
+
+```bash
+git clone --branch faustus --single-branch https://github.com/zoltanjere/awakened-poe-trade-faustus.git "$HOME/faustus"
+cd "$HOME/faustus" && explorer.exe .
+```
+
+### Windows PowerShell
 
 ```powershell
 git clone --branch faustus --single-branch https://github.com/zoltanjere/awakened-poe-trade-faustus.git "$env:USERPROFILE\faustus"
+explorer.exe "$env:USERPROFILE\faustus"
 ```
 
-In that folder, double-click **Start Faustus.cmd**. It checks the `faustus` branch and opens the app. It builds on the first run and whenever a new commit is available. If an update fails after the first install, the launcher opens the installed version.
+### Start Faustus
+
+In the folder that opens, double-click **Start Faustus.cmd**. The launcher calls the Windows PowerShell already included with Windows, so you can set up from Git Bash and start from File Explorer. It checks the `faustus` branch, builds on the first run and whenever a new commit is available, then opens the app. If an update fails after the first install, the launcher opens the installed version.
 
 For updates at every start, make your shortcut point to **Start Faustus.cmd**. The executable under **%LOCALAPPDATA%\Faustus\app** opens directly. If you already cloned the repo, run **Update Faustus.cmd** once to get the new launcher.
 
