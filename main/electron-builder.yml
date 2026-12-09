@@ -1,6 +1,7 @@
 publish:
   - "github"
-productName: "Awakened PoE Trade"
+appId: "local.awakened-poe-trade-faustus"
+productName: "Awakened PoE Trade Faustus"
 npmRebuild: false
 toolsets:
   appimage: 1.0.3
@@ -18,6 +19,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
 win:
+  icon: "../renderer/public/faustus.ico"
   target:
   - "nsis"
   - "portable"

@@ -1,8 +1,8 @@
 <template>
   <div class="p-2 flex flex-col h-full items-center">
     <div class="flex flex-col items-center p-2 mb-4">
-      <img class="w-12 h-12" src="/images/TransferOrb.png">
-      <p class="text-base">Awakened PoE Trade</p>
+      <img class="w-12 h-12" src="/faustus.png" alt="">
+      <p class="text-base">Awakened PoE Trade Faustus</p>
       <p class="">{{ t('app.version', [version]) }}</p>
       <div class="flex gap-2">
         <a class="border-b" href="https://github.com/SnosMe/awakened-poe-trade/releases" target="_blank">{{ t('app.release_notes') }}</a>
@@ -62,6 +62,8 @@ export default defineComponent({
     const info = computed(() => {
       const rawInfo = Host.updateInfo.value
       switch (rawInfo.state) {
+        case 'disabled':
+          return { str1: 'Local Faustus build', str2: 'Automatic app updates are disabled.' }
         case 'initial':
           return { str1: t('updates.maybe_outdated'), str2: t('updates.never_checked'), action: checkForUpdates, actionText: t('updates.check_now') }
         case 'checking-for-update':

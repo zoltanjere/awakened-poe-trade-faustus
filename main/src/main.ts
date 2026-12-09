@@ -3,6 +3,8 @@
 import { app } from 'electron'
 import { uIOhook } from 'uiohook-napi'
 import os from 'node:os'
+import path from 'node:path'
+import { mkdirSync } from 'node:fs'
 import { startServer, eventPipe, server } from './server'
 import { Logger } from './RemoteLogger'
 import { GameWindow } from './windowing/GameWindow'
@@ -14,6 +16,13 @@ import { AppTray } from './AppTray'
 import { OverlayVisibility } from './windowing/OverlayVisibility'
 import { GameLogWatcher } from './host-files/GameLogWatcher'
 import { HttpProxy } from './proxy'
+import { APP_NAME } from './branding'
+
+app.setName(APP_NAME)
+const profilePath = app.commandLine.getSwitchValue('user-data-dir') || path.join(app.getPath('appData'), app.name)
+mkdirSync(profilePath, { recursive: true })
+app.setPath('userData', profilePath)
+process.argv.push('--no-updates')
 
 if (!app.requestSingleInstanceLock()) {
   app.exit()

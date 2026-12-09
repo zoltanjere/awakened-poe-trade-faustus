@@ -21,6 +21,13 @@ export class AppUpdater {
   constructor (
     private server: ServerEvents
   ) {
+    if (process.argv.includes('--no-updates')) {
+      autoUpdater.autoDownload = false
+      this.noAutoUpdatesReason = 'disabled-by-flag'
+      this._info = { state: 'disabled' }
+      return
+    }
+
     setInterval(this.check, 16 * 60 * 60 * 1000)
 
     this.server.onEventAnyClient('CLIENT->MAIN::user-action', ({ action }) => {
@@ -36,9 +43,6 @@ export class AppUpdater {
 
     if (!autoUpdater.autoDownload || process.platform === 'darwin') {
       this.noAutoUpdatesReason = 'not-supported'
-    } else if (process.argv.includes('--no-updates')) {
-      autoUpdater.autoDownload = false
-      this.noAutoUpdatesReason = 'disabled-by-flag'
     }
 
     autoUpdater.on('checking-for-update', () => {
@@ -60,7 +64,7 @@ export class AppUpdater {
   }
 
   checkAtStartup () {
-    if (!this._checkedAtStartup) {
+    if (this.info.state !== 'disabled' && !this._checkedAtStartup) {
       this._checkedAtStartup = true
       this.check()
     }

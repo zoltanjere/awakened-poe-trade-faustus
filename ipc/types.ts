@@ -39,7 +39,7 @@ export interface ShortcutAction {
 
 export type UpdateInfo =
   {
-    state: 'initial' | 'checking-for-update'
+    state: 'initial' | 'checking-for-update' | 'disabled'
   } | {
     state: 'update-available'
     version: string

@@ -1,6 +1,7 @@
 import path from 'path'
 import { app, Tray, Menu, shell, nativeImage, dialog } from 'electron'
 import type { ServerEvents } from './server'
+import { APP_ICON } from './branding'
 
 export class AppTray {
   public overlayKey = 'Shift + Space'
@@ -8,13 +9,7 @@ export class AppTray {
   serverPort = 0
 
   constructor (server: ServerEvents) {
-    let trayImage = nativeImage.createFromPath(
-      path.join(
-        __dirname,
-        process.env.STATIC!,
-        process.platform === "win32" ? "icon.ico" : "icon.png"
-      )
-    )
+    let trayImage = nativeImage.createFromPath(APP_ICON)
 
     if (process.platform === 'darwin') {
       // Mac image size needs to be smaller, or else it looks huge. Size
@@ -23,7 +18,7 @@ export class AppTray {
     }
 
     this.tray = new Tray(trayImage)
-    this.tray.setToolTip(`Awakened PoE Trade v${app.getVersion()}`)
+    this.tray.setToolTip(app.name)
     this.rebuildMenu()
 
     server.onEventAnyClient('CLIENT->MAIN::user-action', ({ action }) => {
@@ -39,7 +34,7 @@ export class AppTray {
         label: 'Settings/League',
         click: () => {
           dialog.showMessageBox({
-            title: 'Settings',
+            title: `Settings · ${app.name}`,
             message: `Open Path of Exile and press "${this.overlayKey}". Click on the button with cog icon there.`
           })
         }
@@ -58,7 +53,7 @@ export class AppTray {
         }
       },
       {
-        label: 'Quit',
+        label: `Quit ${app.name}`,
         click: () => {
           app.quit()
         }
